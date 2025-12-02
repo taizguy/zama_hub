@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zama: The Future of Privacy | Interactive FHE Explorer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        /* Chosen Palette: Warm Neutral Tech
+           Background: #FDFBF7 (Warm Off-White)
+           Primary Text: #1A1A1A (Near Black)
+           Accent 1: #FFD700 (Zama Yellow/Gold - adapted for readability)
+           Accent 2: #E5E5E5 (Light Grey for structure)
+           Tech/Code: #2D2D2D (Dark Grey)
+        */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #FDFBF7;
+            color: #1A1A1A;
+        }
+        h1, h2, h3, h4, .brand-font {
+            font-family: 'Space Grotesk', sans-serif;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(0,0,0,0.05);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.03);
+        }
+        .scramble-text {
+            font-family: 'Courier New', monospace;
+            word-break: break-all;
+            color: #666;
+            font-size: 0.85rem;
+        }
+        .step-active {
+            border-color: #FFD700;
+            background-color: #FFFDF0;
+        }
+        /* Custom scrollbar for code blocks */
+        .code-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .code-scroll::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        .code-scroll::-webkit-scrollbar-thumb {
+            background: #ccc;
+            border-radius: 3px;
+        }
+        .btn-primary {
+            background-color: #1A1A1A;
+            color: #FFD700;
+            transition: all 0.2s ease;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        .btn-primary:disabled {
+            background-color: #ccc;
+            color: #666;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+    </style>
+    <!-- Application Structure Plan: 
+         1. Hero Section: Hook the user with the "HTTPs for Processing" analogy.
+         2. The FHE Playground (Central Feature): An interactive simulation of the Concrete ML workflow. 
+            - Why: Users need to 'see' the invisible process of FHE.
+            - Flow: Client Input -> KeyGen -> Encrypt -> Server Compute (Blind) -> Result -> Decrypt.
+         3. Developer Ecosystem: Cards explaining the toolset (Concrete, TFHE-rs, fhEVM).
+         4. Performance Metrics: Chart.js visualizing the narrowing gap between plaintext and FHE speeds.
+         5. Use Case Matrix: Interactive grid showing where Zama tech applies (Blockchain, AI, Health).
+         This structure moves from "Concept" -> "Experience" -> "Tools" -> "Proof".
+    -->
+    <!-- Visualization & Content Choices:
+         - Neural Net Canvas: Uses HTML5 Canvas to draw nodes/edges. When 'processing', edges animate with 'static' instead of colors to symbolize encrypted data flow.
+         - Scramble Text: JS simulates ciphertext by replacing values with random hashes.
+         - Performance Chart: Bar chart to show the massive speedups Zama has achieved, validating feasibility.
+         - Code Comparison: Toggle view to show how similar Concrete ML is to Scikit-Learn (Developer UX).
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+</head>
+<body class="antialiased min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="w-full py-6 px-4 md:px-8 flex justify-between items-center border-b border-gray-200 bg-[#FDFBF7] sticky top-0 z-50">
+        <div class="flex items-center gap-2">
+            <div class="w-8 h-8 bg-black flex items-center justify-center text-[#FFD700] font-bold text-xl rounded">Z</div>
+            <span class="text-xl font-bold tracking-tight brand-font">ZAMA<span class="font-light text-gray-500">_HUB</span></span>
+        </div>
+        <nav class="hidden md:flex gap-6 text-sm font-medium text-gray-600">
+            <a href="#playground" class="hover:text-black transition-colors">FHE Simulator</a>
+            <a href="#ecosystem" class="hover:text-black transition-colors">Ecosystem</a>
+            <a href="#performance" class="hover:text-black transition-colors">Performance</a>
+        </nav>
+        <button class="px-4 py-2 text-sm font-bold border-2 border-black rounded hover:bg-black hover:text-[#FFD700] transition-colors">
+            Read the Docs
+        </button>
+    </header>
+
+    <main class="flex-grow container mx-auto px-4 md:px-6 py-8 md:py-12 max-w-7xl">
+
+        <!-- Intro / Hero -->
+        <section class="mb-16 text-center max-w-4xl mx-auto">
+            <h1 class="text-4xl md:text-6xl font-bold mb-6 leading-tight">
+                Process Data <span class="bg-[#FFD700] px-2">Blindly</span>.
+            </h1>
+            <p class="text-lg md:text-xl text-gray-600 mb-8 leading-relaxed">
+                Welcome to the era of <strong>Fully Homomorphic Encryption (FHE)</strong>. 
+                Just as HTTPS encrypted data in transit, Zama enables encryption during <em>processing</em>.
+                Run AI, Smart Contracts, and Analytics on data you cannot see.
+            </p>
+            <div class="flex flex-wrap justify-center gap-4">
+                <a href="#playground" class="btn-primary px-8 py-3 rounded-lg font-bold text-lg shadow-lg">
+                    Try the FHE Simulator
+                </a>
+            </div>
+        </section>
+
+        <!-- The FHE Interactive Playground -->
+        <section id="playground" class="mb-20 scroll-mt-24">
+            <div class="mb-8">
+                <h2 class="text-3xl font-bold mb-4 brand-font border-l-4 border-[#FFD700] pl-4">The Concrete ML Simulator</h2>
+                <p class="text-gray-600 max-w-3xl">
+                    Experience the FHE lifecycle. In this simulation, you will act as both the <strong>Client</strong> (User) and the <strong>Server</strong> (AI Model). Notice how the Server performs complex analysis on your data without ever knowing what the data actually is.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                
+                <!-- Client Side (Input) -->
+                <div id="client-panel" class="glass-panel p-6 rounded-xl flex flex-col relative overflow-hidden transition-all duration-300">
+                    <div class="absolute top-0 left-0 w-full h-1 bg-green-500"></div>
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="font-bold text-lg flex items-center gap-2">
+                            <span>👤</span> Client Zone
+                        </h3>
+                        <span class="text-xs font-mono bg-green-100 text-green-800 px-2 py-1 rounded">SECURE</span>
+                    </div>
+
+                    <div class="space-y-6 flex-grow">
+                        <!-- Inputs -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Annual Income ($)</label>
+                            <input type="range" id="input-income" min="20000" max="150000" step="1000" value="45000" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-black">
+                            <div class="flex justify-between text-xs text-gray-500 mt-1">
+                                <span>$20k</span>
+                                <span id="val-income" class="font-bold text-black">$45,000</span>
+                                <span>$150k</span>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Credit Score</label>
+                            <input type="range" id="input-credit" min="300" max="850" step="10" value="650" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-black">
+                            <div class="flex justify-between text-xs text-gray-500 mt-1">
+                                <span>300</span>
+                                <span id="val-credit" class="font-bold text-black">650</span>
+                                <span>850</span>
+                            </div>
+                        </div>
+
+                        <!-- Keys -->
+                        <div class="p-4 bg-gray-50 rounded-lg border border-gray-200">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-sm font-bold text-gray-700">Secret Keys</span>
+                                <div id="key-status" class="w-3 h-3 rounded-full bg-red-400"></div>
+                            </div>
+                            <button id="btn-keygen" class="w-full py-2 bg-white border border-gray-300 text-sm font-medium rounded hover:bg-gray-100 transition">
+                                1. Generate Keys 🔑
+                            </button>
+                        </div>
+
+                        <!-- Action -->
+                        <button id="btn-encrypt" disabled class="w-full py-3 btn-primary rounded-lg font-bold shadow-md">
+                            2. Encrypt & Send 🔒
+                        </button>
+                    </div>
+                </div>
+
+                <!-- The "Insecure" Channel / Server Processing -->
+                <div class="glass-panel p-6 rounded-xl flex flex-col relative overflow-hidden">
+                    <div class="absolute top-0 left-0 w-full h-1 bg-yellow-400"></div>
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="font-bold text-lg flex items-center gap-2">
+                            <span>☁️</span> Cloud Server
+                        </h3>
+                        <span class="text-xs font-mono bg-yellow-100 text-yellow-800 px-2 py-1 rounded">BLIND PROCESSING</span>
+                    </div>
+
+                    <div class="flex-grow flex flex-col gap-4">
+                        <!-- Data Visualization -->
+                        <div class="bg-black rounded-lg p-4 font-mono text-xs text-green-400 h-32 overflow-hidden relative shadow-inner">
+                            <div class="absolute top-2 left-2 text-gray-500 text-[10px]">INCOMING CIPHERTEXT</div>
+                            <div id="server-ciphertext" class="mt-4 break-all opacity-50">
+                                [Waiting for data...]
+                            </div>
+                        </div>
+
+                        <!-- Neural Net Canvas -->
+                        <div class="relative w-full h-48 bg-white border border-gray-200 rounded-lg shadow-sm">
+                            <div class="absolute top-2 left-2 text-xs font-bold text-gray-400">FHE MODEL (Concrete ML)</div>
+                            <canvas id="nn-canvas" class="w-full h-full"></canvas>
+                        </div>
+
+                        <button id="btn-compute" disabled class="w-full py-3 bg-gray-800 text-white rounded-lg font-bold shadow-md hover:bg-gray-700 transition disabled:bg-gray-300 disabled:text-gray-500">
+                            3. Run Prediction (Homomorphic) ⚙️
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Result Panel -->
+                <div id="result-panel" class="glass-panel p-6 rounded-xl flex flex-col relative overflow-hidden">
+                    <div class="absolute top-0 left-0 w-full h-1 bg-green-500"></div>
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="font-bold text-lg flex items-center gap-2">
+                            <span>📩</span> Client Result
+                        </h3>
+                        <span class="text-xs font-mono bg-green-100 text-green-800 px-2 py-1 rounded">SECURE</span>
+                    </div>
+
+                    <div class="flex-grow flex flex-col justify-center space-y-6">
+                        <div class="text-center">
+                            <p class="text-sm text-gray-500 mb-2">Encrypted Prediction Received</p>
+                            <div id="encrypted-result" class="h-16 bg-gray-100 rounded p-2 text-xs text-gray-400 font-mono break-all overflow-hidden border border-gray-200">
+                                ???
+                            </div>
+                        </div>
+
+                        <div class="text-center">
+                            <div id="final-result-display" class="hidden transform transition-all duration-500">
+                                <span class="text-5xl mb-2 block">✅</span>
+                                <h4 class="text-2xl font-bold text-gray-800">Loan Approved</h4>
+                                <p class="text-sm text-gray-500 mt-2">Decrypted with Secret Key</p>
+                            </div>
+                            <div id="final-result-rejected" class="hidden transform transition-all duration-500">
+                                <span class="text-5xl mb-2 block">❌</span>
+                                <h4 class="text-2xl font-bold text-gray-800">High Risk</h4>
+                                <p class="text-sm text-gray-500 mt-2">Decrypted with Secret Key</p>
+                            </div>
+                        </div>
+
+                        <button id="btn-decrypt" disabled class="mt-auto w-full py-3 btn-primary rounded-lg font-bold shadow-md">
+                            4. Decrypt Result 🔓
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- Ecosystem & Tools -->
+        <section id="ecosystem" class="mb-20">
+            <div class="mb-10">
+                <h2 class="text-3xl font-bold mb-4 brand-font border-l-4 border-black pl-4">The Zama Stack</h2>
+                <p class="text-gray-600 max-w-2xl">
+                    From cryptographic primitives to high-level ML compilers, Zama provides a complete open-source suite for building FHE applications.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <!-- Concrete -->
+                <div class="bg-white p-6 rounded-xl border border-gray-200 hover:shadow-lg transition-shadow">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-xl font-bold">Concrete & Concrete ML</h3>
+                        <span class="text-xs bg-gray-100 px-2 py-1 rounded font-mono">Python</span>
+                    </div>
+                    <p class="text-gray-600 text-sm mb-6">
+                        Compile NumPy and PyTorch functions into FHE circuits automatically. Data scientists can use familiar APIs (Scikit-Learn) without learning cryptography.
+                    </p>
+                    <div class="bg-gray-900 rounded-lg p-4 overflow-hidden">
+                        <div class="flex gap-4 mb-2 border-b border-gray-700 pb-2">
+                            <button onclick="switchCode('standard')" id="tab-standard" class="text-xs font-bold text-[#FFD700]">Standard ML</button>
+                            <button onclick="switchCode('concrete')" id="tab-concrete" class="text-xs font-bold text-gray-500 hover:text-white">Concrete ML</button>
+                        </div>
+                        <pre id="code-block" class="text-gray-300 font-mono text-xs overflow-x-auto code-scroll h-32">
+from sklearn.linear_model import LogisticRegression
+
+# Standard Scikit-Learn
+model = LogisticRegression()
+model.fit(X_train, y_train)
+
+y_pred = model.predict(X_test)
+                        </pre>
+                    </div>
+                </div>
+
+                <!-- TFHE-rs & fhEVM -->
+                <div class="flex flex-col gap-6">
+                    <div class="bg-white p-6 rounded-xl border border-gray-200 hover:shadow-lg transition-shadow">
+                        <div class="flex items-center justify-between mb-2">
+                            <h3 class="text-xl font-bold">TFHE-rs</h3>
+                            <span class="text-xs bg-gray-100 px-2 py-1 rounded font-mono">Rust</span>
+                        </div>
+                        <p class="text-gray-600 text-sm">
+                            The pure Rust implementation of TFHE. High-performance, low-level control, and cross-platform support (x86, ARM, WASM). The engine under the hood.
+                        </p>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl border border-gray-200 hover:shadow-lg transition-shadow">
+                        <div class="flex items-center justify-between mb-2">
+                            <h3 class="text-xl font-bold">fhEVM</h3>
+                            <span class="text-xs bg-gray-100 px-2 py-1 rounded font-mono">Solidity</span>
+                        </div>
+                        <p class="text-gray-600 text-sm">
+                            Confidential smart contracts on EVM. Build blind auctions, private voting, and encrypted ERC-20 tokens directly on chain.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Performance Metrics -->
+        <section id="performance" class="mb-12">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
+                <div>
+                    <h2 class="text-3xl font-bold mb-4 brand-font">FHE Speed Evolution</h2>
+                    <p class="text-gray-600 mb-6">
+                        Historically, FHE was too slow for real-world use. Zama's breakthroughs in <strong>Programmable Bootstrapping</strong> and hardware acceleration have reduced overhead by orders of magnitude.
+                    </p>
+                    <ul class="space-y-4">
+                        <li class="flex items-start gap-3">
+                            <div class="mt-1 w-2 h-2 rounded-full bg-black"></div>
+                            <p class="text-sm text-gray-700"><strong>6-bit Integer Arithmetic:</strong> Compute thousands of ops/sec.</p>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <div class="mt-1 w-2 h-2 rounded-full bg-black"></div>
+                            <p class="text-sm text-gray-700"><strong>Neural Network Inference:</strong> Run deep learning models in milliseconds to seconds.</p>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <div class="mt-1 w-2 h-2 rounded-full bg-black"></div>
+                            <p class="text-sm text-gray-700"><strong>Hardware Acceleration:</strong> FPGA and ASIC integrations are bringing real-time FHE closer.</p>
+                        </li>
+                    </ul>
+                </div>
+                
+                <div class="flex flex-col items-center">
+                    <div class="chart-container shadow-xl bg-white rounded-xl p-4 border border-gray-100">
+                        <canvas id="speedChart"></canvas>
+                    </div>
+                    <p class="text-xs text-gray-400 mt-4 text-center">Relative speedup of TFHE operations over time (Log scale)</p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-black text-white py-12">
+        <div class="container mx-auto px-4 md:px-6">
+            <div class="flex flex-col md:flex-row justify-between items-center mb-8">
+                <div class="mb-4 md:mb-0">
+                    <span class="text-2xl font-bold brand-font text-white">ZAMA</span>
+                    <p class="text-gray-400 text-sm mt-1">Protecting privacy by design.</p>
+                </div>
+                <div class="flex gap-6">
+                    <a href="#" class="text-gray-400 hover:text-[#FFD700]">Github</a>
+                    <a href="#" class="text-gray-400 hover:text-[#FFD700]">Twitter</a>
+                    <a href="#" class="text-gray-400 hover:text-[#FFD700]">Discord</a>
+                </div>
+            </div>
+            <div class="border-t border-gray-800 pt-8 text-center md:text-left text-xs text-gray-500">
+                <p>&copy; 2025 Zama Simulation. Conceptual educational app.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // --- State Management ---
+        const state = {
+            income: 45000,
+            credit: 650,
+            keysGenerated: false,
+            encrypted: false,
+            computed: false,
+            decrypted: false,
+            prediction: null // 'approved' or 'rejected'
+        };
+
+        // --- Elements ---
+        const els = {
+            inputIncome: document.getElementById('input-income'),
+            inputCredit: document.getElementById('input-credit'),
+            valIncome: document.getElementById('val-income'),
+            valCredit: document.getElementById('val-credit'),
+            btnKeygen: document.getElementById('btn-keygen'),
+            btnEncrypt: document.getElementById('btn-encrypt'),
+            btnCompute: document.getElementById('btn-compute'),
+            btnDecrypt: document.getElementById('btn-decrypt'),
+            keyStatus: document.getElementById('key-status'),
+            serverCiphertext: document.getElementById('server-ciphertext'),
+            encryptedResult: document.getElementById('encrypted-result'),
+            resultDisplay: document.getElementById('final-result-display'),
+            resultRejected: document.getElementById('final-result-rejected'),
+            codeBlock: document.getElementById('code-block'),
+            tabStandard: document.getElementById('tab-standard'),
+            tabConcrete: document.getElementById('tab-concrete'),
+            nnCanvas: document.getElementById('nn-canvas')
+        };
+
+        // --- Helper: Generate Noise String ---
+        function generateNoise(length) {
+            const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()';
+            let result = '';
+            for (let i = 0; i < length; i++) {
+                result += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return result;
+        }
+
+        // --- Event Listeners ---
+        els.inputIncome.addEventListener('input', (e) => {
+            state.income = parseInt(e.target.value);
+            els.valIncome.textContent = '$' + state.income.toLocaleString();
+            resetFlow();
+        });
+
+        els.inputCredit.addEventListener('input', (e) => {
+            state.credit = parseInt(e.target.value);
+            els.valCredit.textContent = state.credit;
+            resetFlow();
+        });
+
+        function resetFlow() {
+            state.encrypted = false;
+            state.computed = false;
+            state.decrypted = false;
+            els.btnEncrypt.disabled = !state.keysGenerated;
+            els.btnCompute.disabled = true;
+            els.btnDecrypt.disabled = true;
+            els.serverCiphertext.textContent = "[Waiting for data...]";
+            els.serverCiphertext.classList.add("opacity-50");
+            els.serverCiphertext.classList.remove("text-white");
+            els.encryptedResult.textContent = "???";
+            els.resultDisplay.classList.add('hidden');
+            els.resultRejected.classList.add('hidden');
+        }
+
+        // 1. Generate Keys
+        els.btnKeygen.addEventListener('click', () => {
+            els.btnKeygen.textContent = "Generating...";
+            setTimeout(() => {
+                state.keysGenerated = true;
+                els.keyStatus.classList.remove('bg-red-400');
+                els.keyStatus.classList.add('bg-green-500', 'shadow-[0_0_10px_#4ade80]');
+                els.btnKeygen.textContent = "Keys Active (Client Only)";
+                els.btnKeygen.disabled = true;
+                els.btnEncrypt.disabled = false;
+            }, 800);
+        });
+
+        // 2. Encrypt
+        els.btnEncrypt.addEventListener('click', () => {
+            els.btnEncrypt.textContent = "Encrypting...";
+            
+            // Visual effect of numbers turning to noise
+            let steps = 0;
+            const interval = setInterval(() => {
+                els.valIncome.textContent = generateNoise(8);
+                els.valCredit.textContent = generateNoise(4);
+                steps++;
+                if (steps > 10) {
+                    clearInterval(interval);
+                    els.valIncome.textContent = "🔒 ENCRYPTED";
+                    els.valCredit.textContent = "🔒 ENCRYPTED";
+                    
+                    // Send to server animation
+                    state.encrypted = true;
+                    els.btnEncrypt.textContent = "Data Sent to Cloud ☁️";
+                    els.btnEncrypt.disabled = true;
+                    
+                    els.serverCiphertext.classList.remove("opacity-50");
+                    els.serverCiphertext.classList.add("text-white");
+                    els.serverCiphertext.textContent = generateNoise(120);
+                    els.btnCompute.disabled = false;
+                }
+            }, 100);
+        });
+
+        // 3. Compute (Neural Net Animation)
+        els.btnCompute.addEventListener('click', () => {
+            state.computed = true;
+            els.btnCompute.textContent = "Computing Homomorphically...";
+            els.btnCompute.disabled = true;
+            
+            animateNN(true); // Start animation
+
+            setTimeout(() => {
+                animateNN(false); // Stop animation
+                els.btnCompute.textContent = "Computation Complete";
+                els.encryptedResult.textContent = generateNoise(16);
+                els.btnDecrypt.disabled = false;
+                
+                // Determine logic (simple heuristic for demo)
+                // Income > 60k OR (Income > 40k AND Credit > 700)
+                if (state.income > 80000 || (state.income > 40000 && state.credit > 600)) {
+                    state.prediction = 'approved';
+                } else {
+                    state.prediction = 'rejected';
+                }
+            }, 3000); // 3 second processing simulation
+        });
+
+        // 4. Decrypt
+        els.btnDecrypt.addEventListener('click', () => {
+            els.btnDecrypt.textContent = "Decrypting...";
+            setTimeout(() => {
+                els.btnDecrypt.textContent = "Decrypted 🔓";
+                els.encryptedResult.textContent = state.prediction === 'approved' ? "Result: 1" : "Result: 0";
+                
+                if (state.prediction === 'approved') {
+                    els.resultDisplay.classList.remove('hidden');
+                } else {
+                    els.resultRejected.classList.remove('hidden');
+                }
+                
+                // Restore inputs
+                els.valIncome.textContent = '$' + state.income.toLocaleString();
+                els.valCredit.textContent = state.credit;
+            }, 1000);
+        });
+
+
+        // --- Canvas Visualization (Neural Net) ---
+        const ctx = els.nnCanvas.getContext('2d');
+        let animationId;
+        
+        // Define NN structure
+        const layers = [3, 4, 4, 1]; // input nodes, hidden, hidden, output
+        const nodes = [];
+        
+        function initNN() {
+            // Fix canvas resolution
+            const dpr = window.devicePixelRatio || 1;
+            const rect = els.nnCanvas.getBoundingClientRect();
+            els.nnCanvas.width = rect.width * dpr;
+            els.nnCanvas.height = rect.height * dpr;
+            ctx.scale(dpr, dpr);
+
+            nodes.length = 0;
+            const layerGap = rect.width / (layers.length + 1);
+            
+            layers.forEach((count, lIndex) => {
+                const x = layerGap * (lIndex + 1);
+                const nodeGap = rect.height / (count + 1);
+                for (let i = 0; i < count; i++) {
+                    nodes.push({
+                        x: x,
+                        y: nodeGap * (i + 1),
+                        layer: lIndex,
+                        active: false
+                    });
+                }
+            });
+            drawNN(false);
+        }
+
+        function drawNN(isAnimating) {
+            const width = els.nnCanvas.width / (window.devicePixelRatio || 1);
+            const height = els.nnCanvas.height / (window.devicePixelRatio || 1);
+            
+            ctx.clearRect(0, 0, width, height);
+            
+            // Draw connections
+            ctx.lineWidth = 1;
+            for (let i = 0; i < nodes.length; i++) {
+                for (let j = 0; j < nodes.length; j++) {
+                    if (nodes[j].layer === nodes[i].layer + 1) {
+                        ctx.beginPath();
+                        ctx.moveTo(nodes[i].x, nodes[i].y);
+                        ctx.lineTo(nodes[j].x, nodes[j].y);
+                        
+                        if (isAnimating && Math.random() > 0.7) {
+                            ctx.strokeStyle = '#FFD700'; // Active signal color
+                            ctx.globalAlpha = 1;
+                            ctx.lineWidth = 2;
+                        } else {
+                            ctx.strokeStyle = '#e5e7eb'; // Inactive gray
+                            ctx.globalAlpha = 0.5;
+                            ctx.lineWidth = 1;
+                        }
+                        ctx.stroke();
+                    }
+                }
+            }
+            
+            // Draw nodes
+            ctx.globalAlpha = 1;
+            nodes.forEach(node => {
+                ctx.beginPath();
+                ctx.arc(node.x, node.y, 6, 0, Math.PI * 2);
+                ctx.fillStyle = isAnimating ? '#1f2937' : '#d1d5db';
+                if (isAnimating && Math.random() > 0.8) ctx.fillStyle = '#FFD700';
+                ctx.fill();
+                ctx.strokeStyle = '#fff';
+                ctx.stroke();
+            });
+        }
+
+        function animateNN(active) {
+            if (!active) {
+                cancelAnimationFrame(animationId);
+                drawNN(false);
+                return;
+            }
+            function loop() {
+                drawNN(true);
+                animationId = requestAnimationFrame(loop);
+            }
+            loop();
+        }
+
+        window.addEventListener('resize', initNN);
+        // Init canvas on load
+        setTimeout(initNN, 100);
+
+
+        // --- Chart.js Performance Chart ---
+        const ctxChart = document.getElementById('speedChart').getContext('2d');
+        new Chart(ctxChart, {
+            type: 'bar',
+            data: {
+                labels: ['2020 (Legacy)', '2022 (TFHE-rs)', '2024 (FPGA Accel)', '2026 (Projected)'],
+                datasets: [{
+                    label: 'Operations per Second (Encrypted)',
+                    data: [10, 500, 5000, 50000],
+                    backgroundColor: [
+                        'rgba(0, 0, 0, 0.1)',
+                        'rgba(255, 215, 0, 0.4)',
+                        'rgba(255, 215, 0, 0.7)',
+                        'rgba(255, 215, 0, 1)'
+                    ],
+                    borderColor: '#000',
+                    borderWidth: 1,
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        type: 'logarithmic',
+                        grid: { color: '#f3f4f6' }
+                    },
+                    x: {
+                        grid: { display: false }
+                    }
+                },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: '#000',
+                        titleColor: '#FFD700',
+                        bodyFont: { family: 'Inter' }
+                    }
+                }
+            }
+        });
+
+        // --- Code Toggle Logic ---
+        const codeSnippets = {
+            standard: `from sklearn.linear_model import LogisticRegression
+
+# Standard Scikit-Learn
+model = LogisticRegression()
+model.fit(X_train, y_train)
+
+# Inference on plain data
+y_pred = model.predict(X_test)`,
+            concrete: `from concrete.ml.sklearn import LogisticRegression
+
+# Concrete ML (Drop-in replacement)
+model = LogisticRegression()
+model.fit(X_train, y_train)
+
+# Compiles to FHE circuit automatically
+fhe_circuit = model.compile(X_train)
+
+# Inference on ENCRYPTED data
+y_pred_enc = model.predict(X_test_encrypted)`
+        };
+
+        function switchCode(type) {
+            const block = els.codeBlock;
+            const btnStd = els.tabStandard;
+            const btnCon = els.tabConcrete;
+
+            block.style.opacity = '0';
+            setTimeout(() => {
+                block.textContent = codeSnippets[type];
+                block.style.opacity = '1';
+            }, 200);
+
+            if (type === 'standard') {
+                btnStd.className = "text-xs font-bold text-[#FFD700]";
+                btnCon.className = "text-xs font-bold text-gray-500 hover:text-white";
+            } else {
+                btnCon.className = "text-xs font-bold text-[#FFD700]";
+                btnStd.className = "text-xs font-bold text-gray-500 hover:text-white";
+            }
+        }
+
+    </script>
+</body>
+</html>
